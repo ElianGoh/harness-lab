@@ -1,0 +1,334 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Mini Agent Harness 可视化实验室</title>
+  <style>
+    :root {
+      color-scheme: dark;
+      --bg: #0f172a;
+      --panel: #1e293b;
+      --border: #334155;
+      --text: #e2e8f0;
+      --muted: #94a3b8;
+      --accent: #38bdf8;
+      --green: #22c55e;
+      --red: #ef4444;
+      --amber: #f59e0b;
+    }
+    * { box-sizing: border-box; }
+    body {
+      margin: 0;
+      font-family: system-ui, -apple-system, "Segoe UI", sans-serif;
+      background: var(--bg);
+      color: var(--text);
+      line-height: 1.5;
+    }
+    header {
+      padding: 16px 24px;
+      border-bottom: 1px solid var(--border);
+      display: flex;
+      flex-wrap: wrap;
+      gap: 12px;
+      align-items: center;
+      justify-content: space-between;
+      background: #0b1220;
+    }
+    h1 { margin: 0; font-size: 18px; color: var(--accent); }
+    .controls { display: flex; flex-wrap: wrap; gap: 10px; align-items: center; }
+    select, input, button {
+      background: var(--panel);
+      color: var(--text);
+      border: 1px solid var(--border);
+      border-radius: 6px;
+      padding: 7px 12px;
+      font-size: 13px;
+    }
+    button { cursor: pointer; font-weight: 600; }
+    button.primary { background: var(--accent); color: #0f172a; border-color: var(--accent); }
+    button:disabled { opacity: 0.45; cursor: not-allowed; }
+    main { padding: 20px 24px; max-width: 1400px; margin: 0 auto; display: grid; gap: 16px; }
+    .pipeline {
+      display: grid;
+      grid-template-columns: repeat(5, 1fr);
+      gap: 10px;
+    }
+    .node {
+      background: var(--panel);
+      border: 1px solid var(--border);
+      border-radius: 8px;
+      padding: 10px 12px;
+      text-align: center;
+      font-size: 13px;
+      transition: border-color 0.2s, transform 0.2s;
+    }
+    .node small { display: block; color: var(--muted); font-size: 11px; margin-top: 2px; }
+    .node.active { border-color: var(--accent); box-shadow: 0 0 0 1px var(--accent); transform: translateY(-2px); }
+    .node.pass { border-color: var(--green); }
+    .node.fail { border-color: var(--red); }
+    .bar {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 10px;
+      align-items: center;
+      justify-content: space-between;
+      background: var(--panel);
+      border: 1px solid var(--border);
+      border-radius: 8px;
+      padding: 10px 14px;
+    }
+    .badge {
+      padding: 3px 10px;
+      border-radius: 999px;
+      font-size: 12px;
+      font-weight: 700;
+    }
+    .badge.pass { background: rgba(34, 197, 94, 0.2); color: var(--green); }
+    .badge.fail { background: rgba(239, 68, 68, 0.2); color: var(--red); }
+    .badge.info { background: rgba(56, 189, 248, 0.2); color: var(--accent); }
+    .grid { display: grid; grid-template-columns: 1.1fr 1fr 1fr; gap: 16px; }
+    @media (max-width: 1024px) { .grid, .pipeline { grid-template-columns: 1fr; } }
+    .card {
+      background: var(--panel);
+      border: 1px solid var(--border);
+      border-radius: 10px;
+      padding: 14px;
+      display: flex;
+      flex-direction: column;
+      gap: 10px;
+      min-height: 360px;
+    }
+    .card h2 { margin: 0; font-size: 14px; color: var(--accent); border-bottom: 1px solid var(--border); padding-bottom: 8px; }
+    pre {
+      margin: 0;
+      background: #0b1220;
+      border: 1px solid var(--border);
+      border-radius: 6px;
+      padding: 10px;
+      font-family: ui-monospace, SFMono-Regular, Consolas, monospace;
+      font-size: 12px;
+      white-space: pre-wrap;
+      word-break: break-word;
+      overflow-x: auto;
+      max-height: 320px;
+    }
+    .thought-box {
+      background: rgba(245, 158, 11, 0.12);
+      border-left: 3px solid var(--amber);
+      padding: 8px 10px;
+      border-radius: 4px;
+      font-size: 13px;
+    }
+    .tabs { display: flex; gap: 6px; flex-wrap: wrap; }
+    .tab { padding: 4px 10px; font-size: 12px; border-radius: 6px; background: #0b1220; border: 1px solid var(--border); cursor: pointer; }
+    .tab.active { border-color: var(--accent); color: var(--accent); }
+    .api-row { display: none; gap: 8px; flex-wrap: wrap; width: 100%; margin-top: 6px; }
+    .api-row.show { display: flex; }
+    .map-grid { display: grid; grid-template-columns: repeat(5, 1fr); gap: 10px; font-size: 12px; }
+    @media (max-width: 1024px) { .map-grid { grid-template-columns: 1fr; } }
+    .map-item { background: #0b1220; border: 1px solid var(--border); border-radius: 8px; padding: 10px; }
+    .map-item strong { color: var(--accent); display: block; margin-bottom: 4px; }
+  </style>
+</head>
+<body>
+  <header>
+    <div>
+      <h1>Mini Agent Harness 可视化实验室</h1>
+      <div style="font-size:12px;color:var(--muted)">一屏看懂 mini-SWE-agent 主循环 + SWE-agent 沙箱 + LangGraph 状态机 + Inspect AI 评测</div>
+    </div>
+    <div class="controls">
+      <select id="taskSelect"></select>
+      <select id="modeSelect">
+        <option value="demo">离线单步演示模式（零 API Key 立即学）</option>
+        <option value="api">真实 LLM API 模式（连实验室 vLLM / DeepSeek）</option>
+      </select>
+      <button id="runBtn" class="primary">运行 Harness 评测</button>
+    </div>
+    <div id="apiRow" class="api-row">
+      <input id="apiBase" placeholder="API Base (如 http://100.102.4.8:8000/v1)" value="http://100.102.4.8:8000/v1" style="flex:1;min-width:240px" />
+      <input id="apiModel" placeholder="模型名 (如 roboagent)" value="roboagent" />
+      <input id="apiKey" placeholder="API Key (本地填 EMPTY)" value="EMPTY" />
+    </div>
+  </header>
+
+  <main>
+    <!-- 状态机流程条 -->
+    <section class="pipeline" aria-label="Agent Harness 状态机">
+      <div class="node" id="n-prompt">1. Task Prompt<small>任务输入 + 沙箱初始化</small></div>
+      <div class="node" id="n-think">2. LLM Think<small>分析上下文与报错</small></div>
+      <div class="node" id="n-act">3. Tool Call<small>结构化动作输出</small></div>
+      <div class="node" id="n-obs">4. Sandbox Exec<small>隔离执行 + 截断/超时护栏</small></div>
+      <div class="node" id="n-eval">5. Auto Eval<small>独立单测裁判打分</small></div>
+    </section>
+
+    <!-- 回放与得分条 -->
+    <section class="bar">
+      <div style="display:flex;gap:8px;align-items:center;flex-wrap:wrap">
+        <button id="prevBtn" disabled>← 上一步</button>
+        <button id="nextBtn" disabled>下一步 →</button>
+        <button id="playBtn" disabled>自动单步播放</button>
+        <span id="stepInfo" class="badge info">请点击右上角“运行 Harness 评测”</span>
+      </div>
+      <div id="evalSummary" style="display:flex;gap:8px;align-items:center"></div>
+    </section>
+
+    <!-- 三栏可视化调试器 -->
+    <section class="grid">
+      <div class="card">
+        <h2>A. 模型思考 & 工具调用（mini-SWE-agent Policy）</h2>
+        <div id="thoughtBox" class="thought-box">等待运行...</div>
+        <pre id="actionPre">{}</pre>
+      </div>
+      <div class="card">
+        <h2>B. 沙箱返回 Observation（SWE-agent ACI）</h2>
+        <pre id="obsPre">等待运行...</pre>
+        <h2 style="margin-top:auto">最终独立评测裁判输出（Inspect AI Scorer）</h2>
+        <pre id="finalEvalPre">等待任务结束...</pre>
+      </div>
+      <div class="card">
+        <h2>C. 沙箱代码实时快照（看 Agent 怎么一步步改代码）</h2>
+        <div id="fileTabs" class="tabs"></div>
+        <pre id="filePre">等待运行...</pre>
+      </div>
+    </section>
+
+    <!-- 5 大开源项目对照表 -->
+    <section class="map-grid">
+      <div class="map-item"><strong>1. mini-SWE-agent</strong>看 <code>harness_core.py</code> 的 <code>for step in range(max_steps)</code>：100 行就是全部骨架。</div>
+      <div class="map-item"><strong>2. SWE-agent</strong>看 <code>sandbox_tools.py</code>：行号读取、精准替换、超时与输出截断（ACI 设计）。</div>
+      <div class="map-item"><strong>3. OpenHands</strong>在真实工程中把临时目录升级为 Docker 容器 + 浏览器/终端多工具事件流。</div>
+      <div class="map-item"><strong>4. LangGraph</strong>把上面的 5 个状态节点画成显式有向图，支持断点保存、人工介入和失败回退。</div>
+      <div class="map-item"><strong>5. Inspect AI</strong>看 <code>eval_suite.py</code> + 最终裁判：批量跑题、算 Pass@1、对比不同模型和 Harness。</div>
+    </section>
+  </main>
+
+  <script>
+    let currentRun = null;
+    let stepIdx = 0;
+    let activeFile = null;
+    let playTimer = null;
+
+    const taskSelect = document.getElementById("taskSelect");
+    const modeSelect = document.getElementById("modeSelect");
+    const apiRow = document.getElementById("apiRow");
+    const runBtn = document.getElementById("runBtn");
+    const prevBtn = document.getElementById("prevBtn");
+    const nextBtn = document.getElementById("nextBtn");
+    const playBtn = document.getElementById("playBtn");
+
+    modeSelect.addEventListener("change", () => {
+      apiRow.classList.toggle("show", modeSelect.value === "api");
+    });
+
+    async function loadTasks() {
+      const res = await fetch("/api/tasks");
+      const data = await res.json();
+      taskSelect.innerHTML = data.tasks.map(t => `<option value="${t.id}">${t.title}</option>`).join("");
+    }
+
+    function setNodes(tool, isLast, passed) {
+      ["n-prompt", "n-think", "n-act", "n-obs", "n-eval"].forEach(id => {
+        document.getElementById(id).className = "node";
+      });
+      document.getElementById("n-think").classList.add("active");
+      document.getElementById("n-act").classList.add("active");
+      if (tool !== "finish") document.getElementById("n-obs").classList.add("active");
+      if (isLast) {
+        const evalNode = document.getElementById("n-eval");
+        evalNode.classList.add("active", passed ? "pass" : "fail");
+      }
+    }
+
+    function renderStep() {
+      if (!currentRun || !currentRun.trace.length) return;
+      const item = currentRun.trace[stepIdx];
+      const total = currentRun.trace.length;
+      const isLast = stepIdx === total - 1;
+
+      document.getElementById("stepInfo").textContent = `Step ${item.step} / ${total}（工具：${item.tool}）`;
+      document.getElementById("thoughtBox").textContent = `思考（Thought）：${item.thought}`;
+      document.getElementById("actionPre").textContent = JSON.stringify({ tool: item.tool, args: item.args }, null, 2);
+      document.getElementById("obsPre").textContent = item.observation;
+      document.getElementById("finalEvalPre").textContent = isLast
+        ? currentRun.final_eval_output
+        : "（单步调试中：走到最后一步显示独立裁判最终打分）";
+
+      const files = Object.keys(item.files_snapshot);
+      if (!activeFile || !item.files_snapshot[activeFile]) activeFile = files[0];
+      const tabs = document.getElementById("fileTabs");
+      tabs.innerHTML = "";
+      files.forEach(fname => {
+        const b = document.createElement("button");
+        b.className = "tab" + (fname === activeFile ? " active" : "");
+        b.textContent = fname;
+        b.onclick = () => { activeFile = fname; renderStep(); };
+        tabs.appendChild(b);
+      });
+      document.getElementById("filePre").textContent = item.files_snapshot[activeFile];
+
+      prevBtn.disabled = stepIdx === 0;
+      nextBtn.disabled = isLast;
+      playBtn.disabled = false;
+      setNodes(item.tool, isLast, currentRun.passed);
+    }
+
+    runBtn.addEventListener("click", async () => {
+      if (playTimer) { clearInterval(playTimer); playTimer = null; }
+      runBtn.disabled = true;
+      runBtn.textContent = "Harness 运行中...";
+      try {
+        const res = await fetch("/api/run", {
+          method: "POST",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify({
+            task_id: taskSelect.value,
+            mode: modeSelect.value,
+            api_base: document.getElementById("apiBase").value,
+            model: document.getElementById("apiModel").value,
+            api_key: document.getElementById("apiKey").value,
+          }),
+        });
+        const data = await res.json();
+        if (data.error) throw new Error(data.error);
+        currentRun = data;
+        stepIdx = 0;
+        activeFile = null;
+        document.getElementById("evalSummary").innerHTML = `
+          <span class="badge ${data.passed ? "pass" : "fail"}">${data.passed ? "PASS 通过" : "FAIL 未通过"}</span>
+          <span class="badge info">总步数: ${data.total_steps}</span>
+          <span class="badge info">耗时: ${data.elapsed_sec}s</span>
+        `;
+        renderStep();
+      } catch (err) {
+        alert("运行出错：" + err.message);
+      } finally {
+        runBtn.disabled = false;
+        runBtn.textContent = "运行 Harness 评测";
+      }
+    });
+
+    prevBtn.onclick = () => { if (stepIdx > 0) { stepIdx--; renderStep(); } };
+    nextBtn.onclick = () => { if (currentRun && stepIdx < currentRun.trace.length - 1) { stepIdx++; renderStep(); } };
+    playBtn.onclick = () => {
+      if (!currentRun) return;
+      if (playTimer) { clearInterval(playTimer); playTimer = null; playBtn.textContent = "自动单步播放"; return; }
+      stepIdx = 0;
+      renderStep();
+      playBtn.textContent = "暂停播放";
+      playTimer = setInterval(() => {
+        if (stepIdx < currentRun.trace.length - 1) {
+          stepIdx++;
+          renderStep();
+        } else {
+          clearInterval(playTimer);
+          playTimer = null;
+          playBtn.textContent = "自动单步播放";
+        }
+      }, 1400);
+    };
+
+    loadTasks();
+  </script>
+</body>
+</html>

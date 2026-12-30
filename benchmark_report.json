@@ -1,0 +1,186 @@
+{
+  "naive": {
+    "strategy": "naive",
+    "model": "gemini-3.5-flash-lite",
+    "total_tasks": 10,
+    "passed": 1,
+    "pass_at_1": 10.0,
+    "avg_steps": 3.7,
+    "total_format_errors": 7,
+    "total_loop_breaks": 0,
+    "details": [
+      {
+        "task_id": "01_pricing",
+        "passed": false,
+        "steps": 1,
+        "format_errors": 1,
+        "loop_breaks": 0,
+        "elapsed_sec": 1.755
+      },
+      {
+        "task_id": "02_moving_avg",
+        "passed": false,
+        "steps": 8,
+        "format_errors": 0,
+        "loop_breaks": 0,
+        "elapsed_sec": 46.91
+      },
+      {
+        "task_id": "03_binary_search",
+        "passed": false,
+        "steps": 2,
+        "format_errors": 1,
+        "loop_breaks": 0,
+        "elapsed_sec": 31.687
+      },
+      {
+        "task_id": "04_intervals",
+        "passed": false,
+        "steps": 2,
+        "format_errors": 1,
+        "loop_breaks": 0,
+        "elapsed_sec": 23.049
+      },
+      {
+        "task_id": "05_lru_cache",
+        "passed": false,
+        "steps": 2,
+        "format_errors": 1,
+        "loop_breaks": 0,
+        "elapsed_sec": 22.796
+      },
+      {
+        "task_id": "06_flatten_json",
+        "passed": false,
+        "steps": 2,
+        "format_errors": 1,
+        "loop_breaks": 0,
+        "elapsed_sec": 21.824
+      },
+      {
+        "task_id": "07_rate_limiter",
+        "passed": true,
+        "steps": 8,
+        "format_errors": 0,
+        "loop_breaks": 0,
+        "elapsed_sec": 30.278
+      },
+      {
+        "task_id": "08_csv_summary",
+        "passed": false,
+        "steps": 2,
+        "format_errors": 1,
+        "loop_breaks": 0,
+        "elapsed_sec": 20.039
+      },
+      {
+        "task_id": "09_retry_backoff",
+        "passed": false,
+        "steps": 8,
+        "format_errors": 0,
+        "loop_breaks": 0,
+        "elapsed_sec": 23.644
+      },
+      {
+        "task_id": "10_dag_cycle",
+        "passed": false,
+        "steps": 2,
+        "format_errors": 1,
+        "loop_breaks": 0,
+        "elapsed_sec": 29.411
+      }
+    ]
+  },
+  "structured": {
+    "strategy": "structured",
+    "model": "gemini-3.5-flash-lite",
+    "total_tasks": 10,
+    "passed": 9,
+    "pass_at_1": 90.0,
+    "avg_steps": 6.8,
+    "total_format_errors": 10,
+    "total_loop_breaks": 0,
+    "details": [
+      {
+        "task_id": "01_pricing",
+        "passed": true,
+        "steps": 8,
+        "format_errors": 3,
+        "loop_breaks": 0,
+        "elapsed_sec": 55.471
+      },
+      {
+        "task_id": "02_moving_avg",
+        "passed": true,
+        "steps": 6,
+        "format_errors": 0,
+        "loop_breaks": 0,
+        "elapsed_sec": 36.871
+      },
+      {
+        "task_id": "03_binary_search",
+        "passed": true,
+        "steps": 6,
+        "format_errors": 0,
+        "loop_breaks": 0,
+        "elapsed_sec": 48.585
+      },
+      {
+        "task_id": "04_intervals",
+        "passed": true,
+        "steps": 7,
+        "format_errors": 0,
+        "loop_breaks": 0,
+        "elapsed_sec": 9.801
+      },
+      {
+        "task_id": "05_lru_cache",
+        "passed": true,
+        "steps": 5,
+        "format_errors": 0,
+        "loop_breaks": 0,
+        "elapsed_sec": 27.847
+      },
+      {
+        "task_id": "06_flatten_json",
+        "passed": true,
+        "steps": 6,
+        "format_errors": 1,
+        "loop_breaks": 0,
+        "elapsed_sec": 57.324
+      },
+      {
+        "task_id": "07_rate_limiter",
+        "passed": true,
+        "steps": 6,
+        "format_errors": 0,
+        "loop_breaks": 0,
+        "elapsed_sec": 42.068
+      },
+      {
+        "task_id": "08_csv_summary",
+        "passed": true,
+        "steps": 8,
+        "format_errors": 1,
+        "loop_breaks": 0,
+        "elapsed_sec": 47.32
+      },
+      {
+        "task_id": "09_retry_backoff",
+        "passed": false,
+        "steps": 8,
+        "format_errors": 2,
+        "loop_breaks": 0,
+        "elapsed_sec": 54.065
+      },
+      {
+        "task_id": "10_dag_cycle",
+        "passed": true,
+        "steps": 8,
+        "format_errors": 3,
+        "loop_breaks": 0,
+        "elapsed_sec": 55.903
+      }
+    ]
+  }
+}
