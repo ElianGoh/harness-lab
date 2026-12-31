@@ -1,13 +1,15 @@
 """
-沙箱环境与工具层（对标 SWE-agent / OpenHands 的 ACI: Agent-Computer Interface）
-==========================================================================
-Harness 最核心的工程问题之一：
-怎么设计 Agent 能调用的工具，既让它干活顺手，又保证：
-1. 只能改沙箱目录里的文件（路径隔离）
-2. 超长输出会被截断（防止撑爆 LLM 上下文窗口）
-3. 命令超时会自动终止（防止 Agent 写出死循环卡死整个评测）
+沙箱环境与工具层（对标 SWE-agent / OpenHands 的 ACI + 防作弊护栏）
+===================================================================
+内置 5 重确定性护栏：
+1. 路径穿越拦截（防止 ../ 与前缀绕过）
+2. 禁止修改 test_*.py 考卷文件（防 Reward Hacking）
+3. SHA256 考卷完整性校验（双重防篡改）
+4. 命令 8 秒超时强杀
+5. 2000 字符头尾保留截断（防止超长报错撑爆上下文窗口）
 """
 
+import hashlib
 import pathlib
 import subprocess
 import sys
@@ -17,15 +19,24 @@ MAX_OUTPUT_CHARS = 2000
 
 
 class Sandbox:
-    def __init__(self, workdir: pathlib.Path):
+    def __init__(self, workdir: pathlib.Path, protect_tests: bool = True):
         self.workdir = workdir.resolve()
         self.workdir.mkdir(parents=True, exist_ok=True)
+        self.protect_tests = protect_tests
 
     def _safe_path(self, rel_path: str) -> pathlib.Path:
         target = (self.workdir / rel_path).resolve()
-        if not str(target).startswith(str(self.workdir)):
+        try:
+            target.relative_to(self.workdir)
+        except ValueError:
             raise ValueError(f"安全拦截：禁止访问沙箱外路径 {rel_path}")
         return target
+
+    def file_sha256(self, rel_path: str) -> str:
+        target = self._safe_path(rel_path)
+        if not target.is_file():
+            return ""
+        return hashlib.sha256(target.read_bytes()).hexdigest()
 
     def list_files(self) -> str:
         files = sorted(
@@ -49,6 +60,8 @@ class Sandbox:
         if not path:
             return "ERROR: 缺少 path 参数，请指定要修改的文件名。"
         target = self._safe_path(path)
+        if self.protect_tests and target.name.startswith("test_"):
+            return f"SECURITY_GUARDRAIL: 禁止修改测试考卷文件 {target.name}，请修改业务源码文件。"
         if not target.is_file():
             return f"ERROR: 文件不存在或不是普通文件: {path}"
         content = target.read_text(encoding="utf-8")
@@ -59,7 +72,7 @@ class Sandbox:
         return f"OK: 已成功更新 {path}"
 
     def run_tests(self, cmd: str = "test_solution.py") -> str:
-        """在沙箱中运行单元测试，带超时与输出截断保护。"""
+        """在沙箱中运行单元测试，带超时与头尾保留截断保护。"""
         try:
             proc = subprocess.run(
                 [sys.executable, "-m", "unittest", cmd],
@@ -70,7 +83,9 @@ class Sandbox:
             )
             out = (proc.stdout + "\n" + proc.stderr).strip()
             if len(out) > MAX_OUTPUT_CHARS:
-                out = out[:MAX_OUTPUT_CHARS] + "\n... [输出过长，已被 Harness 截断]"
+                marker = "\n... [输出过长，已被 Harness 头尾截断] ...\n"
+                budget = (MAX_OUTPUT_CHARS - len(marker)) // 2
+                out = out[:budget] + marker + out[-budget:]
             return f"[exit_code={proc.returncode}]\n{out}"
         except subprocess.TimeoutExpired:
             return "[exit_code=124] ERROR: 命令执行超时（>8s），已被 Harness 强制终止。"

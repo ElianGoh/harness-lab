@@ -1,0 +1,36 @@
+services:
+  harness-web:
+    build: .
+    container_name: harness-lab-web
+    ports:
+      - "8765:8765"
+    volumes:
+      - ./matrix_report.json:/app/matrix_report.json
+      - ./benchmark_report.json:/app/benchmark_report.json
+    restart: unless-stopped
+
+  # 可选：在双卡 RTX 4090 Linux 服务器上通过 `docker compose --profile gpu up -d` 一键拉起 vLLM (TP=2)
+  vllm-tp2:
+    image: vllm/vllm-openai:latest
+    profiles: ["gpu"]
+    container_name: harness-vllm-tp2
+    runtime: nvidia
+    ipc: host
+    ports:
+      - "8000:8000"
+    environment:
+      - HF_ENDPOINT=https://hf-mirror.com
+    command: >
+      --model Qwen/Qwen2.5-Coder-14B-Instruct
+      --tensor-parallel-size 2
+      --gpu-memory-utilization 0.88
+      --max-model-len 8192
+      --enable-auto-tool-choice
+      --tool-call-parser hermes
+    deploy:
+      resources:
+        reservations:
+          devices:
+            - driver: nvidia
+              count: 2
+              capabilities: [gpu]

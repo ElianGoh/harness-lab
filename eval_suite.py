@@ -322,3 +322,8 @@ TASKS = {
         },
     },
 }
+
+from eval_suite_ext import EXTRA_TASKS
+
+TASKS.update(EXTRA_TASKS)
+
